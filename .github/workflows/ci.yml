@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build with g++
+        run: g++ -std=c++14 -O2 main.cpp -o parsers
+
+      - name: Run the examples
+        run: python3 tests/run_examples.py ./parsers
+
+      - name: Build and test with CMake
+        run: |
+          cmake -S . -B build
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+
+      - name: Run the examples with sanitizers
+        run: |
+          g++ -std=c++14 -g -fsanitize=address,undefined -fno-sanitize-recover=all main.cpp -o build/parsers-asan
+          python3 tests/run_examples.py build/parsers-asan

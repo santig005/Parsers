@@ -13,3 +13,6 @@ a(cacb)b
 a(acbc)b
 (caacbb)
 (aacbbc)
+aacb
+(c)
+(cc)c

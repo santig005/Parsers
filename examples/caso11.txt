@@ -1,0 +1,7 @@
+S[AaAb,BbBa,]
+A[^,]
+B[^,]
+ab
+ba
+aa
+abb

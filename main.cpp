@@ -12,12 +12,6 @@ using namespace std;
 vector<vector<string>> gramatica;
 vector<vector<string>> first;
 vector<vector<string>> follow;
-map<vector<int>,bool> calcu; //Mapa para saber si el first de un simbolo ya fue calculado o se esta calculando
-void calcutofalse(){
-    for(auto it=calcu.begin();it!=calcu.end();it++){
-        it->second=false;
-    }
-}
 void imprimirfirst(){
     cout<<"First:\n";
     for(int i=0;i<first.size();i++){
@@ -200,241 +194,6 @@ vector<string> obternerfirstdecadena(string x){
     return r;
 }
 bool firstgotten=false;
-vector<string> firstde(vector<vector<string>> v){
-    vector<string> p; // Simbolos first de los nidos superiores
-    string x=v[0][0]; // Simbolo a calcular first
-    string pila=v[1][0]; // "pila" del nido superior para evitar recalculos"
-    bool repetidos=false;
-    char noterminalrepetido;
-    for(int i=0;i<pila.length();i++){
-        for(int j=i+1;j<pila.length();j++){
-            if(pila[i]==pila[j]){
-                repetidos=true;
-                noterminalrepetido=pila[i];
-            }
-        }
-    }
-    if(repetidos){
-        int posengrammar= buscarengram(noterminalrepetido);
-        for(int i=1;i<gramatica[posengrammar].size();i++){
-            if(calcu[{posengrammar,i}]==false){
-                calcu[{posengrammar,i}]=true;
-                vector<string> temp= firstde({{gramatica[posengrammar][i]},
-                                              {pila.substr(0, pila.length() - 1)}});
-                for(string x:temp){
-                    p.push_back(x);
-                }
-            }
-            else{
-                if(gramatica[posengrammar][i].length()==1 && isupper(gramatica[posengrammar][i][0])){
-                    vector<string> temp= traerdevector(buscarenvector(gramatica[posengrammar][i], first), first);
-                    for(string x:temp){
-                        p.push_back(x);
-                    }
-                }
-
-            }
-        }
-        string pola = string(1, pila[pila.length() - 1]);
-        for (char s: pola) {
-            int posdenuevoenfirst = buscarenvector(string(1, s), first);
-            llevoafirst(posdenuevoenfirst, p);
-        }
-        pila = pila.substr(0, pila.length() - 1);
-        for (char s: pila) {
-            int posdenuevoenfirst = buscarenvector(string(1, s), first);
-            vector<string> sinepsilon;
-            for (string t: p) {
-                if (t != "^") {
-                    sinepsilon.push_back(string(1, t[0]));
-                }
-            }
-            llevoafirst(posdenuevoenfirst, sinepsilon);
-        }
-    }
-    else {
-        if (x.length() > 1) {
-            bool epsil = false;
-            vector<string> firstofword;
-            for (int i = 0; i < x.length(); i++) {
-                if (!isupper(x[i]) && x[i] != '^') {
-                    firstofword.push_back(string(1, x[i]));
-                    break;
-                }
-                else {
-                    vector<string> temp;
-                    int posengram = buscarengram(x[i]);
-                    int posenf = buscarenvector(string(1, x[i]), first);
-                    vector<int> posencalcu = {posengram, 0};
-                    if (isupper(x[i]) && calcu[posencalcu] == false) {
-                        temp = firstde({{string(1, x[i])},
-                                        {pila + x[i]}});
-                        calcu[posencalcu] = true;
-                    }
-                    else if (isupper(x[i]) && calcu[posencalcu] == true) {
-                        temp = traerdevector(buscarenvector(string(1, x[i]), first), first);
-                    } else {
-                        temp = firstde({{string(1, x[i])},
-                                        {pila}});
-                    }
-                    for (string s: temp) {
-                        if (s != "^") {
-                            firstofword.push_back(s);
-                        } else {
-                            epsil = true;
-                        }
-
-                    }
-                    if(epsil && i==x.length()-1){
-                        firstofword.push_back("^");
-                    }
-                    if (!epsil) {
-                        break;
-                    } else {
-                        epsil= false;
-                    }
-                }
-            }
-            for(string c:firstofword){
-                p.push_back(c);
-            }
-        }
-        else {
-            int poseng = buscarenvector(x, gramatica);
-            int posenf = buscarenvector(x, first);
-            if (!isupper(x[0]) && string(1, x[0]) != "^") {
-                p.push_back(string(1, x[0]));
-            } else if (isupper(x[0])) {
-                for (int i = 1; i < gramatica[poseng].size(); i++) {
-                    if(x==string(pila[pila.length()-1],1)){
-                        for(int r=0;i<gramatica[poseng].size();i++){
-                            if(!calcu[{poseng,r}]){
-                                if(!isupper(gramatica[poseng][r][0]) || gramatica[poseng][r]=="^"){
-                                    p.push_back(string(1,gramatica[poseng][r][0]));
-                                    calcu[{poseng,r}]=true;
-                                }
-                                else{
-                                    vector<string>temp= firstde({{gramatica[poseng][r]},{pila + gramatica[poseng][r]}});
-                                    for(string s:temp){
-                                        p.push_back(s);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if(gramatica[poseng][i].length()==1 && isupper(gramatica[poseng][i][0]) && calcu[{poseng,i}]){
-                        for(i;i<gramatica[poseng].size();i++){
-                            if(!isupper(gramatica[poseng][i][0]) || gramatica[poseng][i]=="^"){
-                                p.push_back(string(1,gramatica[poseng][i][0]));
-                            }
-                            else if(calcu[{poseng,i}]==false){
-                                vector<string>temp= firstde({{gramatica[poseng][i]},
-                                                             {pila + gramatica[poseng][i]}});
-                                for(string s:temp){
-                                    p.push_back(s);
-                                }
-                            }
-                            else{
-                            }
-                        }
-                        vector<string> temp = traerdevector(posenf, first);
-                        for (string s: temp) {
-                            p.push_back(s);
-                        }
-                    }
-                    else {
-                        if(gramatica[poseng][i]=="^"){
-                            p.push_back("^");
-                        }
-                        else if ((gramatica[poseng][i]) != "^") {
-                            bool epsil = false;
-                            vector<int> ubicprod = {poseng, i};
-                            vector<string> primeritodeprod;
-                            if (calcu[ubicprod] == false) {
-                                calcu[ubicprod] = true;
-                                if (gramatica[poseng][i].length() > 1) {
-                                    primeritodeprod = firstde({{gramatica[poseng][i]},
-                                                               {pila}});
-                                } else if (isupper(gramatica[poseng][i][0])) {
-                                    int nuevaposdeprod = buscarengram(gramatica[poseng][i][0]);
-                                    primeritodeprod = firstde({{gramatica[nuevaposdeprod][0]},
-                                                               {pila + gramatica[poseng][i]}});
-                                } else {
-                                    p.push_back(string(1, gramatica[poseng][i][0]));
-                                    calcu[ubicprod] = true;
-                                }
-                                string resultantepila = pila;
-                                for (int l = 0; l < resultantepila.length(); l++) {
-                                    char s = resultantepila[l];
-                                    int posdenuevoenfirst = buscarenvector(string(1, s), first);
-                                    if (l == resultantepila.length() - 1) {
-                                        vector<string> temporal;
-                                        for (string t: primeritodeprod) {
-                                            temporal.push_back(t);
-                                        }
-                                        llevoafirst(posdenuevoenfirst, temporal);
-                                    } else {
-                                        vector<string> sinepsilon;
-                                        for (string t: primeritodeprod) {
-                                            if (t != "^") {
-                                                sinepsilon.push_back(string(1, t[0]));
-                                            } else { p.push_back("^"); }
-                                        }
-                                        llevoafirst(posdenuevoenfirst, sinepsilon);
-                                    }
-                                }
-                            }else {
-                                if (gramatica[poseng][i].length() == 1 && isupper(gramatica[poseng][i][0])) {
-                                    bool s = false;
-                                    int nuevaposdeprod = buscarengram(gramatica[poseng][i][0]);
-                                    while (!s) {
-                                        bool inter = true;
-                                        for (int k = 1; k < gramatica[nuevaposdeprod].size(); k++) {
-                                            vector<int> ubicprod = {nuevaposdeprod, k};
-                                            if (calcu[ubicprod] == false) {
-                                                calcu[ubicprod] = true;
-                                                inter = false;
-                                                vector<string> t = firstde({{gramatica[poseng][i]},
-                                                                            {pila}});
-                                            }
-                                        }
-                                        if (inter) {
-                                            s = true;
-                                        }
-                                    }
-                                }
-                                else{
-                                    vector<string>temp= firstde({{gramatica[poseng][i]},
-                                                                 {pila + gramatica[poseng][0]}});
-                                }
-                            }
-                        }
-                        else {
-                            p.push_back("^");
-                        }
-                    }
-                }
-            }
-            else {
-                p.push_back("^");
-            }
-            for (char s: pila) {
-                int posdenuevoenfirst = buscarenvector(string(1, s), first);
-                vector<string> sinepsilon;
-                for (string t: p) {
-                    if (t != "^") {
-                        sinepsilon.push_back(string(1, t[0]));
-                    }
-                }
-                llevoafirst(posdenuevoenfirst, sinepsilon);
-            }
-            if(x==string(1,pila[pila.length()-1])){
-                llevoafirst(buscarenvector(string(1, pila[pila.length() - 1]), first), p);
-            }
-        }
-    }
-    return p;
-}
 // Lectura de archivo
 // Se lee gramatica con sintaxis: NoTerminal[P1,P2,...Pn,]
 // NoTerminal deriva en las Pn producciones. El simbolo epsilon se representa con ^
@@ -465,6 +224,9 @@ void inicializarentorno(string archivo){
     ifstream myfile(archivo);
     if (myfile.is_open()) {
         while (getline(myfile, line)) {
+            if(!line.empty() && line.back()=='\r'){ // Archivos con fin de linea de Windows
+                line.pop_back();
+            }
             if(isupper(line[0])){
                 vector<string> prod = procesarlinea(line);
                 tofirstandfollow(prod);
@@ -479,14 +241,9 @@ void inicializarentorno(string archivo){
         }
         myfile.close();
     } else {
-        cout << "No se pudo abrir el archivo";
+        cerr << "No se pudo abrir el archivo: " << archivo << endl;
+        cerr << "Uso: parsers [archivo de gramatica]" << endl;
         exit(1);
-    }
-    for (int i = 0; i < gramatica.size(); i++) {
-        for (int j = 0; j < gramatica[i].size(); j++) {
-            vector<int> temp = {i, j};
-            calcu[temp] = false;
-        }
     }
 }
 // Busca las apariciones de un caracter dentro de la gramatica
@@ -560,8 +317,7 @@ void siguientede(string x, string pilafollow){
             }
             else if(sizeprod-1==n){
                 if(gramatica[l][0]!=x){
-                    pilafollow+=gramatica[l][0];
-                    siguientede(gramatica[l][0], pilafollow);
+                    siguientede(gramatica[l][0], pilafollow + gramatica[l][0]);
                     int posprodenf= buscarenvector(gramatica[l][0], follow);
                     vector<string>sA= traerdevector(posprodenf, follow);
                     for(string a: sA){
@@ -583,7 +339,7 @@ void siguientede(string x, string pilafollow){
                             res.push_back(t);
                         }
                     }
-                    siguientede(gramatica[l][0], pilafollow + x[0]);
+                    siguientede(gramatica[l][0], pilafollow + gramatica[l][0]);
                     int posprodenfollow= buscarenvector(gramatica[l][0], follow);
                     vector<string>u= traerdevector(posprodenfollow, follow);
                     for(string t:u){
@@ -596,15 +352,21 @@ void siguientede(string x, string pilafollow){
     llevoafollow(posenf, res);
     pilafollow=pilafollow.substr(0,pilafollow.length()-1);
 }
+// Se repasan todas las producciones hasta que ningun first crezca (punto fijo)
 void obtenerfirstgeneral(){
-    for(int i=0;i<gramatica.size();i++){
-        for(int j=i;j<gramatica.size();j++){
-            int pos= buscarenvector(gramatica[j][0], first);
-            vector<vector<string>> v={{gramatica[j][0]},{gramatica[j][0]}};
-            calcu[{j,0}]=true;
-            vector<string> r= firstde(v);
+    bool cambios=true;
+    while(cambios){
+        cambios=false;
+        for(vector<string> &prod:gramatica){
+            int pos= buscarenvector(prod[0], first);
+            int antes=first[pos].size();
+            for(int i=1;i<prod.size();i++){
+                llevoafirst(pos, obternerfirstdecadena(prod[i]));
+            }
+            if(first[pos].size()>antes){
+                cambios=true;
+            }
         }
-        calcutofalse();
     }
     firstgotten=true;
 }
@@ -708,7 +470,7 @@ struct parser {
             }
 
         }
-        return true;
+        return input=="$"; // La pila ya esta vacia: tambien se debe haber consumido toda la entrada
     }
     void validarcadena(string x){
         if(procesarcadena(x)){
@@ -793,7 +555,7 @@ parser sacarparser(){
             }
         }
     }
-    parsertopdowngotten;
+    parsertopdowngotten=true;
     return resultado;
 }
 
@@ -1006,7 +768,14 @@ struct canonical{
     int posestado(vector<vector<int>> _items){
         int pos=-1;
         for(estado e:estados){
-            bool items_estan=true;
+            // Dos estados son el mismo solo si tienen exactamente el mismo kernel (items con el punto avanzado)
+            int kernel=0;
+            for(item i:e.items){
+                if(i.punto>0){
+                    kernel++;
+                }
+            }
+            bool items_estan=kernel==_items.size();
             for(vector<int> _item: _items){
                 if(!e.en_estado(_item)){
                     items_estan=false;
@@ -1045,6 +814,7 @@ struct canonical{
                             cout<<"Error en reduce"<<endl;
                             cout<<"Al intentar reducir "<<s[0]<<" en el estado "<<e.numestado<<" con la regla "<<i.regla<<endl;
                             cout<<"Ya se habia reducido con la regla "<<this->estados[e.numestado].map_reduce[s[0]]<<endl;
+                            cout<<"No es SLR(1)"<<endl;
                             this->doble_entry=true;
                             exit(4);
                         }
@@ -1083,7 +853,8 @@ struct canonical{
         bool cambios=true;
         while(cambios){
             bool estadosagregados=false;
-            for(estado e: estados){
+            for(int i=0;i<estados.size();i++){ // Por indice: go_to agrega estados al vector mientras se recorre
+                estado e=estados[i];
                 if(!e.gone_to){
                     bool intern= go_to(e);
                     if(intern){
@@ -1160,7 +931,7 @@ struct canonical{
                     else{
                         cout<<"Error: Conflicto por doble entrada llenando la Parsing Table"<<endl;
                         cout<<"En el estado "<<i<<" con el simbolo "<<simbolosgramatica[j]<<endl;
-                        cout<<"No es LR(0)";
+                        cout<<"No es SLR(1)"<<endl;
                         exit(6);
                     }
                 }
@@ -1283,8 +1054,8 @@ canonical sacarcanonical(){
     return resultado;
 }
 
-int main() {
-    inicializarentorno("..\\caso4.txt");
+int main(int argc, char* argv[]) {
+    inicializarentorno(argc > 1 ? argv[1] : "examples/caso4.txt");
     int opcion;
     parser parsertopdown;
     canonical c;
@@ -1297,7 +1068,7 @@ int main() {
         cout << "Digite su opcion: ";
         cin >> opcion;
 
-        if (opcion == -1) {
+        if (!cin || opcion == -1) {
             break; // Salir del bucle principal
         }
 
@@ -1334,7 +1105,7 @@ int main() {
                             cout << "Escriba la cadena: ";
                             cin >> cad;
 
-                            while (cad != "0") {
+                            while (cin && cad != "0") {
                                 vector<string> o = obternerfirstdecadena(cad);
                                 cout << "First de la cadena: ";
                                 for (string s : o) {
